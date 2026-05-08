@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(uuid())
+  username     String     @unique
+  password     String
+  name         String
+  role         String     @default("USER")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  contracts    Contract[]
+  milestones   Milestone[]
+
+  @@map("users")
+}
+
+model Contract {
+  id             String              @id @default(uuid())
+  name           String
+  contractNumber String              @unique
+  partyA         String
+  partyB         String
+  amount         Float
+  effectiveDate  DateTime
+  expiryDate     DateTime
+  responsibleId  String
+  responsible    User                @relation(fields: [responsibleId], references: [id])
+  status         String              @default("DRAFT")
+  riskLevel      String              @default("LOW")
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  files          ContractFile[]
+  aiReview       AIReview?
+  milestones     Milestone[]
+  logs           ContractLog[]
+
+  @@map("contracts")
+}
+
+model ContractFile {
+  id           String   @id @default(uuid())
+  contractId   String
+  contract     Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  originalName String
+  storedName   String
+  filePath     String
+  fileSize     Int
+  mimeType     String
+  createdAt    DateTime @default(now())
+
+  @@map("contract_files")
+}
+
+model AIReview {
+  id              String   @id @default(uuid())
+  contractId      String   @unique
+  contract        Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  summary         String
+  riskClauses     String
+  paymentNodes    String
+  deliveryObligations String
+  breachLiability String
+  keyDates        String
+  overallRisk     String
+  suggestions     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("ai_reviews")
+}
+
+model Milestone {
+  id           String          @id @default(uuid())
+  contractId   String
+  contract     Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  name         String
+  responsibleId String
+  responsible  User            @relation(fields: [responsibleId], references: [id])
+  deadline     DateTime
+  status       String          @default("NOT_STARTED")
+  notes        String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@map("milestones")
+}
+
+model ContractLog {
+  id          String       @id @default(uuid())
+  contractId  String
+  contract    Contract     @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  action      String
+  description String
+  userId      String
+  userName    String
+  createdAt   DateTime     @default(now())
+
+  @@map("contract_logs")
+}
